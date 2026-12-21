@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "org.ndevr/owl",
+  "title": "NDEVR OWL",
+  "description": "Search, read and organize encrypted OWL files. Approve file creation and sharing in your OWL tab.",
+  "version": "0.8.1",
+  "websiteUrl": "https://ndevr.org/mcp/",
+  "icons": [
+    { "src": "https://ndevr.org/shared/img/favicon-512.png", "mimeType": "image/png", "sizes": ["512x512"] }
+  ],
+  "remotes": [
+    { "type": "streamable-http", "url": "https://ndevr.org/api/owl/mcp-public" }
+  ]
+}
