@@ -1,0 +1,437 @@
+{
+ "schema_version": 1,
+ "generated_by": "web/scripts/check-ai-tools.mjs --write",
+ "token_estimate": {
+  "total": 1918,
+  "chars_per_token": 3,
+  "budget": {
+   "total": 8000,
+   "perTool": 2500
+  }
+ },
+ "tools": [
+  {
+   "tool": {
+    "name": "search",
+    "title": "Search OWL",
+    "description": "Find files, folders, mail, events, tasks, contacts and open OWL tabs. Returns ids for read and edit.",
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "query": {
+       "type": "string",
+       "description": "Filename words or phrases. Combine ext:docx,pptx modified:2026-12 created:today after:YYYY-MM-DD (inclusive) before:YYYY-MM-DD (exclusive) content:\"phrase\" (text, DOCX, PPTX)."
+      },
+      "cursor": {
+       "type": "string",
+       "description": "Resume an account search with next and the same filters."
+      },
+      "kinds": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "file",
+         "folder",
+         "document",
+         "presentation",
+         "spreadsheet",
+         "mail",
+         "event",
+         "task",
+         "contact",
+         "tab"
+        ]
+       },
+       "description": "Only these kinds"
+      },
+      "in": {
+       "type": "string",
+       "description": "Folder id (or root), shared, mailbox or calendar to look in"
+      },
+      "limit": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100,
+       "description": "Most results"
+      }
+     },
+     "additionalProperties": false
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    }
+   },
+   "scopes": [
+    "files:read",
+    "editors:read"
+   ],
+   "covers": [
+    "files/list",
+    "files/folder.list",
+    "workspace/tabs.list",
+    "workspace/discover"
+   ],
+   "tokens": 341
+  },
+  {
+   "tool": {
+    "name": "read",
+    "title": "Read an OWL resource",
+    "description": "Read one resource. Documents, decks and sheets return a structured model with stable ids and a revision for edit_* tools.",
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "description": "Resource id from search"
+      },
+      "part": {
+       "type": "string",
+       "description": "Optional part: slide id, sheet name, A1 range or section id"
+      },
+      "format": {
+       "type": "string",
+       "enum": [
+        "text",
+        "structure",
+        "image"
+       ],
+       "description": "text (default), structure (ids and styles) or image"
+      },
+      "show": {
+       "type": "boolean",
+       "description": "Also bring it into view in the open OWL tab"
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "additionalProperties": false
+    },
+    "annotations": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    }
+   },
+   "scopes": [
+    "files:read",
+    "editors:read"
+   ],
+   "covers": [
+    "files/read"
+   ],
+   "tokens": 255
+  },
+  {
+   "tool": {
+    "name": "create",
+    "title": "Create in OWL",
+    "description": "Create a file, folder, document, deck, sheet, mail draft, event or task. Returns its id.",
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "type": "string",
+       "description": "Type of item to create. Use mail_draft for an unsent email.",
+       "enum": [
+        "file",
+        "folder",
+        "document",
+        "presentation",
+        "spreadsheet",
+        "mail_draft",
+        "event",
+        "task"
+       ]
+      },
+      "name": {
+       "type": "string",
+       "description": "Name, or the subject of a draft or event"
+      },
+      "in": {
+       "type": "string",
+       "description": "Parent folder or calendar id"
+      },
+      "content": {
+       "type": "string",
+       "description": "Initial text content or body"
+      },
+      "to": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "description": "Draft recipients"
+      },
+      "start": {
+       "type": "string",
+       "description": "Event or task start, ISO 8601"
+      },
+      "end": {
+       "type": "string",
+       "description": "Event end, ISO 8601"
+      }
+     },
+     "required": [
+      "kind"
+     ],
+     "additionalProperties": false
+    },
+    "annotations": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": false,
+     "openWorldHint": false
+    }
+   },
+   "scopes": [
+    "files:write",
+    "mail:drafts"
+   ],
+   "covers": [
+    "files/create",
+    "files/folder.create",
+    "mail/draft.create"
+   ],
+   "tokens": 326
+  },
+  {
+   "tool": {
+    "name": "organize",
+    "title": "Organize OWL items",
+    "description": "Rename, move, copy, restore from trash or restore a version of files; mark, star, archive or move mail.",
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "ids": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 100,
+       "items": {
+        "type": "string"
+       },
+       "description": "Item ids from search"
+      },
+      "op": {
+       "type": "string",
+       "description": "Action for all selected items. Use restore for trash or restore_version for a previous file version.",
+       "enum": [
+        "rename",
+        "move",
+        "copy",
+        "restore",
+        "restore_version",
+        "mark_read",
+        "mark_unread",
+        "star",
+        "unstar",
+        "archive"
+       ]
+      },
+      "name": {
+       "type": "string",
+       "description": "New name (rename)"
+      },
+      "to": {
+       "type": "string",
+       "description": "Destination folder or mailbox (move, copy)"
+      },
+      "version": {
+       "type": "string",
+       "description": "Version id (restore_version)"
+      }
+     },
+     "required": [
+      "ids",
+      "op"
+     ],
+     "additionalProperties": false
+    },
+    "annotations": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": false,
+     "openWorldHint": false
+    }
+   },
+   "scopes": [
+    "files:write",
+    "files:edit"
+   ],
+   "covers": [
+    "files/rename",
+    "files/move",
+    "files/copy",
+    "files/restore",
+    "files/version.restore"
+   ],
+   "tokens": 318
+  },
+  {
+   "tool": {
+    "name": "share",
+    "title": "Share from OWL",
+    "description": "Give named OWL accounts access to one item, or make a read-only link. The person must press Allow in OWL.",
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "description": "Item id from search"
+      },
+      "people": {
+       "type": "array",
+       "maxItems": 10,
+       "items": {
+        "type": "string"
+       },
+       "description": "Exact OWL usernames or emails"
+      },
+      "role": {
+       "type": "string",
+       "enum": [
+        "view",
+        "edit"
+       ],
+       "description": "Access for the named people (default view)"
+      },
+      "link": {
+       "type": "boolean",
+       "description": "Make a read-only link instead of naming people"
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "additionalProperties": false
+    },
+    "annotations": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": false,
+     "openWorldHint": true
+    }
+   },
+   "scopes": [
+    "files:edit"
+   ],
+   "covers": [
+    "files/share"
+   ],
+   "tokens": 243
+  },
+  {
+   "tool": {
+    "name": "send",
+    "title": "Send from OWL",
+    "description": "Send a mail draft or reply. The person must press Allow in OWL.",
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "description": "Draft id from create or search"
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "additionalProperties": false
+    },
+    "annotations": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": false,
+     "openWorldHint": true
+    }
+   },
+   "scopes": [
+    "mail:drafts"
+   ],
+   "covers": [],
+   "tokens": 130
+  },
+  {
+   "tool": {
+    "name": "delete",
+    "title": "Delete in OWL",
+    "description": "Move items to the trash or discard drafts. The person must press Allow in OWL.",
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "ids": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 100,
+       "items": {
+        "type": "string"
+       },
+       "description": "Item ids"
+      }
+     },
+     "required": [
+      "ids"
+     ],
+     "additionalProperties": false
+    },
+    "annotations": {
+     "readOnlyHint": false,
+     "destructiveHint": true,
+     "idempotentHint": true,
+     "openWorldHint": false
+    }
+   },
+   "scopes": [
+    "files:write",
+    "files:edit",
+    "mail:drafts",
+    "editors:edit"
+   ],
+   "covers": [
+    "files/trash",
+    "mail/draft.discard"
+   ],
+   "tokens": 146
+  },
+  {
+   "tool": {
+    "name": "undo",
+    "title": "Undo an AI change",
+    "description": "Undo a batch this session made, by batch_id. Undoing a create moves the item to the trash or discards the draft. Omit batch_id to list recent batches.",
+    "inputSchema": {
+     "type": "object",
+     "properties": {
+      "batch_id": {
+       "type": "string",
+       "description": "batch_id returned by an earlier change"
+      }
+     },
+     "additionalProperties": false
+    },
+    "annotations": {
+     "readOnlyHint": false,
+     "destructiveHint": true,
+     "idempotentHint": false,
+     "openWorldHint": false
+    }
+   },
+   "scopes": [
+    "files:write",
+    "files:edit",
+    "mail:drafts",
+    "editors:edit"
+   ],
+   "covers": [
+    "session/undo",
+    "session/undo.list"
+   ],
+   "tokens": 159
+  }
+ ]
+}

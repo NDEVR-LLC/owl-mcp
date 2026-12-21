@@ -1,0 +1,667 @@
+{
+  "schema_version": 1,
+  "platform": "web",
+  "scopes": {
+    "files:read": {
+      "title": "Read your files",
+      "description": "list and download your files (decrypted)"
+    },
+    "files:write": {
+      "title": "Add files",
+      "description": "create new files in your OWL drive"
+    },
+    "files:edit": {
+      "title": "Edit files",
+      "description": "save new versions of files you can edit (earlier versions are kept)"
+    },
+    "mail:drafts": {
+      "title": "Create email drafts",
+      "description": "save unsent messages in your OWL Mail Drafts"
+    },
+    "editors:read": {
+      "title": "Inspect open editors",
+      "description": "read documents and workspace state in your open OWL tabs"
+    },
+    "editors:edit": {
+      "title": "Edit open documents",
+      "description": "run actions in your open OWL tabs; anything that sends, shares or deletes asks you first"
+    }
+  },
+  "commands": {
+    "files/copy": {
+      "group": "files",
+      "verb": "copy",
+      "name": "Copy OWL files",
+      "help": "Copy files or folders into a folder (or the drive root). A copy beside its original is named \"name (copy)\".",
+      "category": "files",
+      "effect": "edit",
+      "undo": "none",
+      "undo_reason": "Copies are new files; the originals are unchanged.",
+      "ai": "expose",
+      "scope": "files:write",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "resource_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$",
+              "description": "Numeric resource_id."
+            },
+            "description": "Items to copy."
+          },
+          "parent_id": {
+            "type": "string",
+            "pattern": "^(root|[1-9][0-9]{0,18})$",
+            "description": "Destination folder resource_id, or root."
+          }
+        },
+        "required": [
+          "resource_ids",
+          "parent_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files/create": {
+      "group": "files",
+      "verb": "create",
+      "name": "Create a new OWL file",
+      "help": "Create a new file in the user's NDEVR OWL drive (never overwrites an existing file). Pass UTF-8 text in content or base64 bytes in content_base64.",
+      "category": "files",
+      "effect": "edit",
+      "undo": "none",
+      "undo_reason": "Creating a file is additive-only and never overwrites an existing resource.",
+      "ai": "confirm",
+      "scope": "files:write",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "description": "File name including extension."
+          },
+          "content": {
+            "type": "string",
+            "description": "UTF-8 text contents of the new file."
+          },
+          "content_base64": {
+            "type": "string",
+            "description": "Base64-encoded binary contents of the new file."
+          },
+          "mime_type": {
+            "type": "string",
+            "description": "Optional MIME type (inferred from the file name if omitted)."
+          },
+          "parent_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "description": "Optional folder resource_id (defaults to drive root)."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files/folder.create": {
+      "group": "files",
+      "verb": "folder.create",
+      "name": "Create an OWL folder",
+      "help": "Create a new folder (inside parent_id, or the drive root). A taken name becomes \"name (2)\".",
+      "category": "files",
+      "effect": "edit",
+      "undo": "none",
+      "undo_reason": "A new empty folder is additive; a taken name gets a numbered name instead of reusing a folder.",
+      "ai": "expose",
+      "scope": "files:write",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Folder name."
+          },
+          "parent_id": {
+            "type": "string",
+            "pattern": "^(root|[1-9][0-9]{0,18})$",
+            "description": "Parent folder resource_id, or root."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files/folder.list": {
+      "group": "files",
+      "verb": "folder.list",
+      "name": "List an OWL folder",
+      "help": "List the files and folders directly inside one folder (the drive root when parent_id is root or omitted), up to 200 rows.",
+      "category": "files",
+      "effect": "read",
+      "undo": "none",
+      "ai": "expose",
+      "scope": "files:read",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "parent_id": {
+            "type": "string",
+            "pattern": "^(root|[1-9][0-9]{0,18})$",
+            "description": "Folder resource_id, or root."
+          },
+          "search": {
+            "type": "string",
+            "description": "Filename words or quoted phrases. Combine ext:docx,pptx, modified:2026-12, created:today, after:YYYY-MM-DD (inclusive), before:YYYY-MM-DD (exclusive), content:\"phrase\" (reads text, DOCX or PPTX)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Most results to return."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "owned",
+              "shared"
+            ],
+            "description": "owned (default) or shared."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "files/list": {
+      "group": "files",
+      "verb": "list",
+      "name": "List OWL files",
+      "help": "List files in the user's NDEVR OWL drive (owned) or files shared with them (shared). Pass search to find files by filename, date, extension or content. Returns resource_id values for files.read.",
+      "category": "files",
+      "effect": "read",
+      "undo": "none",
+      "ai": "expose",
+      "scope": "files:read",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "owned",
+              "shared"
+            ],
+            "default": "owned",
+            "description": "Which drive listing to read: owned or shared."
+          },
+          "search": {
+            "type": "string",
+            "description": "Filename words or quoted phrases. Combine ext:docx,pptx, modified:2026-12, created:today, after:YYYY-MM-DD (inclusive), before:YYYY-MM-DD (exclusive), content:\"phrase\" (reads text, DOCX or PPTX)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Most results to return."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "The next cursor returned by a previous files.list call."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "files/move": {
+      "group": "files",
+      "verb": "move",
+      "name": "Move OWL files",
+      "help": "Move files or folders, all from one folder, into another folder (or the drive root).",
+      "category": "files",
+      "effect": "edit",
+      "undo": "inverse",
+      "inverse": "files/move",
+      "ai": "expose",
+      "scope": "files:edit",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "resource_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$",
+              "description": "Numeric resource_id."
+            },
+            "description": "Items to move."
+          },
+          "parent_id": {
+            "type": "string",
+            "pattern": "^(root|[1-9][0-9]{0,18})$",
+            "description": "Destination folder resource_id, or root."
+          }
+        },
+        "required": [
+          "resource_ids",
+          "parent_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files/read": {
+      "group": "files",
+      "verb": "read",
+      "name": "Read an OWL file",
+      "help": "Read one file from NDEVR OWL by resource_id. Text files return UTF-8 text (paged via offset/next_offset); .docx and .pptx return their readable text; images return image blocks; other binary files return size and metadata.",
+      "category": "files",
+      "effect": "read",
+      "undo": "none",
+      "ai": "expose",
+      "scope": "files:read",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "resource_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "description": "Numeric resource_id from files.list."
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "description": "Optional specific version number (defaults to latest)."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Byte offset for paging long text files."
+          },
+          "max_bytes": {
+            "type": "integer",
+            "minimum": 1024,
+            "maximum": 262144,
+            "description": "Maximum text bytes to return in one page (default 262144)."
+          }
+        },
+        "required": [
+          "resource_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files/rename": {
+      "group": "files",
+      "verb": "rename",
+      "name": "Rename an OWL file or folder",
+      "help": "Rename one file or folder. Keep the extension of a file unless the person asks to change it.",
+      "category": "files",
+      "effect": "edit",
+      "undo": "inverse",
+      "inverse": "files/rename",
+      "ai": "expose",
+      "scope": "files:edit",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "resource_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "description": "Numeric resource_id."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096,
+            "description": "New name."
+          }
+        },
+        "required": [
+          "resource_id",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files/restore": {
+      "group": "files",
+      "verb": "restore",
+      "name": "Restore OWL files from the trash",
+      "help": "Restore files or folders from the Recycle Bin to where they were.",
+      "category": "files",
+      "effect": "edit",
+      "undo": "inverse",
+      "inverse": "files/trash",
+      "ai": "expose",
+      "scope": "files:edit",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "resource_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$",
+              "description": "Numeric resource_id."
+            },
+            "description": "Trashed items to restore."
+          }
+        },
+        "required": [
+          "resource_ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files/save": {
+      "group": "files",
+      "verb": "save",
+      "name": "Save a new file version",
+      "help": "Replace an existing OWL file's contents, saved as a new catalog v2 version (all previous versions are kept and undoable via session.undo or files.version.restore). Pass expected_version from files.read to prevent overwriting concurrent edits.",
+      "category": "files",
+      "effect": "edit",
+      "undo": "inverse",
+      "inverse": "files/version.restore",
+      "ai": "confirm",
+      "scope": "files:edit",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "resource_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "description": "Numeric resource_id of the existing file."
+          },
+          "content": {
+            "type": "string",
+            "description": "Full replacement UTF-8 text contents."
+          },
+          "content_base64": {
+            "type": "string",
+            "description": "Full replacement binary contents encoded as base64."
+          },
+          "expected_version": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "description": "Version reported by files.read; the save is refused if the file changed since."
+          }
+        },
+        "required": [
+          "resource_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files/share": {
+      "group": "files",
+      "verb": "share",
+      "name": "Share an OWL file or folder",
+      "help": "Give named OWL accounts view or edit access to one item you own (they get an invitation), or make a read-only link that needs an OWL sign-in and expires in 7 days.",
+      "category": "files",
+      "effect": "external",
+      "undo": "none",
+      "undo_reason": "Invited people are told at once; remove their access from the Share dialog.",
+      "ai": "confirm",
+      "scope": "files:edit",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "resource_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "description": "Numeric resource_id of the item."
+          },
+          "people": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "description": "Exact OWL username or email."
+            },
+            "description": "People to share with."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "view",
+              "edit"
+            ],
+            "description": "view (default) or edit, for the named people."
+          },
+          "link": {
+            "type": "boolean",
+            "description": "Make a read-only link instead of naming people."
+          }
+        },
+        "required": [
+          "resource_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files/trash": {
+      "group": "files",
+      "verb": "trash",
+      "name": "Move OWL files to the trash",
+      "help": "Move files or folders to the Recycle Bin. They can be restored until the trash is emptied.",
+      "category": "files",
+      "effect": "destructive",
+      "undo": "inverse",
+      "inverse": "files/restore",
+      "ai": "confirm",
+      "scope": "files:edit",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "resource_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$",
+              "description": "Numeric resource_id."
+            },
+            "description": "Items to move to the trash."
+          }
+        },
+        "required": [
+          "resource_ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files/version.restore": {
+      "group": "files",
+      "verb": "version.restore",
+      "name": "Restore a previous file version",
+      "help": "Restore an earlier catalog v2 version of a file by saving its exact bytes as the new latest version (non-destructive; the prior head version remains in version history).",
+      "category": "files",
+      "effect": "edit",
+      "undo": "inverse",
+      "inverse": "files/version.restore",
+      "ai": "confirm",
+      "scope": "files:edit",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "resource_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "description": "Numeric resource_id of the file."
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "description": "Numeric version to restore."
+          }
+        },
+        "required": [
+          "resource_id",
+          "version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "mail/draft.create": {
+      "group": "mail",
+      "verb": "draft.create",
+      "name": "Create email draft",
+      "help": "Save a new, unsent message in OWL Mail Drafts. To and Cc can contain external email addresses or be left empty.",
+      "category": "compose",
+      "effect": "edit",
+      "undo": "inverse",
+      "inverse": "mail/draft.discard",
+      "ai": "expose",
+      "scope": "mail:drafts",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+            "description": "A new UUID for each draft. Reuse it when retrying the same draft."
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject line."
+          },
+          "body": {
+            "type": "string",
+            "description": "Plain-text message, including any URLs."
+          },
+          "to": {
+            "type": "array",
+            "description": "To addresses.",
+            "items": {
+              "type": "string",
+              "description": "An email address."
+            }
+          },
+          "cc": {
+            "type": "array",
+            "description": "Cc addresses.",
+            "items": {
+              "type": "string",
+              "description": "An email address."
+            }
+          }
+        },
+        "required": [
+          "request_id",
+          "body"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "mail/draft.discard": {
+      "group": "mail",
+      "verb": "draft.discard",
+      "name": "Discard email draft",
+      "help": "Discard an unsent email draft from OWL Mail Drafts by message_id. Refuses to touch sent or received messages.",
+      "category": "compose",
+      "effect": "edit",
+      "undo": "none",
+      "undo_reason": "Discarding an unsent draft removes the draft folder.",
+      "ai": "confirm",
+      "scope": "mail:drafts",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+            "description": "UUID of the unsent draft to discard."
+          }
+        },
+        "required": [
+          "message_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "session/undo": {
+      "group": "session",
+      "verb": "undo",
+      "name": "Undo session batch",
+      "help": "Revert the most recent reversible action batch from this session (or a specific batch_id from session.undo.list), restoring prior file versions, removing session-created drafts, or stepping back an open editor.",
+      "category": "edit",
+      "effect": "edit",
+      "undo": "none",
+      "undo_reason": "Undoing a recorded session batch reverses the prior changes directly.",
+      "ai": "expose",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "description": "Optional batch_id returned by run_actions or session.undo.list. Omit to undo the latest batch."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "session/undo.list": {
+      "group": "session",
+      "verb": "undo.list",
+      "name": "List undoable AI actions",
+      "help": "List the reversible action batches run in this session, newest first, with their batch_id values for session.undo.",
+      "category": "edit",
+      "effect": "read",
+      "undo": "none",
+      "ai": "expose",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "workspace/tabs.list": {
+      "group": "workspace",
+      "verb": "tabs.list",
+      "name": "List open editor tabs",
+      "help": "List the currently open OWL editor tabs in this browser (tab_id, app, title, resource_id, action groups) so you can target one with read_actions or run_actions.",
+      "category": "navigate",
+      "effect": "read",
+      "undo": "none",
+      "ai": "expose",
+      "scope": "editors:read",
+      "runtime": "headless",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  }
+}
